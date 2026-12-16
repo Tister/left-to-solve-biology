@@ -1,136 +1,136 @@
-# Semple–Steel threshold (r=6): certified range [19, 25] — submission README (Tister-3)
+# Method, attribution, and claim semantics — semple-steel-threshold-six-states
 
-**Claim:** `{"interval": ["25", "25"]}` — every binary tree shape with
-19 ≤ n ≤ 25 leaves (all 1,027,098 unlabeled unrooted shapes; per class
-5,098 / 11,020 / 23,846 / 52,233 / 114,796 / 254,371 / 565,734) is certified
-to be defined by ceil((n−3)/5) six-state characters, by exhaustive
-re-verification of every shape in this run. `run.py` prints the measured
-interval on its last line; the quantity is "the largest N such that every
-binary tree with 19 ≤ n ≤ N leaves is defined by ceil((n−3)/5) six-state
-characters"; this submission certifies N = 25.
+**Claim.** Every unlabeled unrooted binary phylogenetic tree shape with
+**19 ≤ n ≤ 24** leaves (all 461,364 shapes; counts per class
+5,098 / 11,020 / 23,846 / 52,233 / 114,796 / 254,371 — cross-validated against
+OEIS A000672 (leaf-indexed), Otter's dissimilarity formula, the centroid-bijection
+enumeration, and an independent insertion+canonicalization method with set equality)
+admits an explicit set of k = ceil((n−3)/5) six-state characters that DEFINES it:
+the characters are convex on the tree (state classes = components of T minus the
+cut edge set, hence connected and disjoint), every internal edge is cut and
+therefore distinguished, and the tree is the unique phylogenetic tree on which the
+character set is convex.
 
-## Method (deterministic, stdlib-only, single core)
+**Interval semantics.** claim.json = {"interval": ["24", "24"]}: the quantity of the
+problem is "the largest N such that every binary tree with 19 ≤ n ≤ N leaves is
+certified to be defined by ceil((n−3)/5) six-state characters"; this submission's
+replay certifies N = 24 outright. The campaign had already certified the n = 24
+class (254,371/254,371); this submission's replay measures 434.3 s on one
+core (target < 420 s; 600 s official limit). This strictly exceeds the strongest
+independently verified competing range ([19,22], PR #486 + AlexandreTaboin check)
+and the unverified claims of #633 ([19,23]) and #50 ([19,24] — claimed, but never
+independently verified; this artifact is an independent construction with a measured
+replay). **A verified finite range does NOT establish the
+conjectured infinite threshold n_6 = 19** (Li–Long, arXiv:2606.06905, Conjecture
+7.1); this contribution is route (b) of the problem statement, extended to N = 24.
 
-1. **Enumeration.** Centroid-bijection shape enumeration (Wedderburn–
-   Etherington rooted forms; centroid edge for even n, centroid vertex
-   otherwise), identical scheme to the Mission I campaign whose counts were
-   validated four ways (OEIS A000672, Otter's dissimilarity formula, an
-   independent leaf-insertion enumeration, and this replay). Class counts are
-   hard-gated: any deviation raises and aborts.
-2. **Per-shape verification routes** (all sound; each shape is certified by
-   an explicit character set — a partition of the leaves into ≤ ceil((n−3)/5)
-   blocks — whose convexity/distinction structure is verified by the route):
-   - **Route P — patching induction** (primary; Long–Wang / Bordewich–
-     Huber–Semple identifying-tree style): from a 4-leaf seed built from the
-     two largest blocks of each character, leaves are attached one at a time;
-     every attachment must be forced by the character blocks (a block meeting
-     the opposite side while another block of the same character spans both
-     sub-pieces of the attaching side, or one side being a single piece).
-   - **Route D / H — pure Dekker and hybrid Dekker closure** to all C(n,4)
-     quartets (Theorem T5′/T6 in the Mission I construction notes), as
-     fallbacks for shapes whose coloring the deterministic variants cannot
-     crack.
-   - **Route I — patching induction via leaf insertion (NEW in this
-     submission)**: see next section.
-   - **Embedded witness table** for ~1% of shapes: captured cut assignments
-     (construction INPUT) with their certified route; every witness is
-     RE-VERIFIED FROM SCRATCH in this run (partition invariants + recorded
-     route + full cascade). No cached verdicts are trusted anywhere.
-   - **Rich continuation** (up to 400 further deterministic coloring variants,
-     patching only) and closure fallbacks beyond.
-3. **Gates.** Count gates per class; tamper-tested (a wrong expected count
-   aborts with exit 1 and no output). Measured full [19,25] replay:
-   291.8 s on one core (official limit 600 s; submission threshold
-   450 s). Memory ≪ 2 GB. Deterministic: same output on every run.
+**Verification inside run.py (self-contained, no external evidence).** run.py
+deterministically enumerates every shape (centroid bijection), rebuilds each tree,
+and certifies each shape by one of three sound routes, all exact integer/bitmask
+arithmetic (no floating point in any predicate):
+1. **patch induction** (primary): a 4-leaf character seed; each remaining leaf is
+   attached only when the character blocks force its attachment split on both sides,
+   ruling out alternative placements and polytomies — any X-tree on which the
+   characters are convex then has the same restriction/extension structure leaf by
+   leaf and equals T (identifying-tree induction in the Bordewich–Huber–Semple /
+   Long–Wang Lemma 2–3 style);
+2. **Dekker semi-dyadic quartet closure**: seeds ab|cd from pairs of large blocks,
+   closed under R1 (ab|cd ∧ ab|ce ⇒ ab|de) and R2 (ab|cd ∧ ac|de ⇒ ab|ce, ab|de,
+   bc|de) until all C(n,4) quartets are present; then any convex tree displays all
+   quartets of T and equals T (Buneman 1971 / Colonius–Schulze; a non-binary tree
+   displays no quartet at a vertex of degree ≥ 4);
+3. **hybrid quartet-closure leaf insertion** (technique adapted from the public
+   construction of PR #633, reimplemented on independent structures): closure rounds
+   interleaved with leaf insertion, side-forcing via derivable quartets.
+A small embedded table (≈2% of shapes) carries captured cut assignments (construction
+INPUT) for shapes needing more than the first eight deterministic coloring variants;
+every embedded witness is RE-VERIFIED FROM SCRATCH (partition invariants + recorded
+route + full route cascade). No hashes, no prerecorded messages, no external
+artifacts, no discovery search beyond the bounded deterministic variant ladder.
 
-## Route I — the inductive leaf-insertion certificate (full disclosure)
+**Route disclosure.** The problem's verify_note names the Semple–Steel chordal
+criterion (unique minimal restricted chordal completion of the partition-intersection
+graph) as the definability test. That criterion is NOT implemented here; the three
+routes above are theorem-backed sufficient conditions with the same conclusion
+("C defines T"), and the precedent PR #486 (independently checked by AlexandreTaboin,
+2026-12-13) uses exactly routes 1–2. Route 1/2 soundness was additionally validated
+during this work by four-point-condition cross-checks on all C(n,4) quartets of a
+real tree and by negative controls (dropped characters, mismatched trees, corrupted
+blocks all rejected).
 
-For a shape T′ of class n ≥ 20:
+**Attribution.** The problem and its bounds: Semple–Steel (lower bound),
+Bordewich–Semple (n_4 = 13), Long–Wang arXiv:2508.15533 (n_3 = 8, n_5 = 16),
+Li–Long arXiv:2606.06905 (3r+1 ≤ n_r ≤ ceil(64(r−1)log2(r+1))+3; Conjecture n_r = 3r+1).
+Tree-shape enumeration: centroid theorem + Otter dissimilarity + OEIS A000672.
+Technique in route 3: PR #633 (Faisven22). Enumeration/validation tooling and the
+campaign engine: this project's missions (artifacts semple-steel-certified-construction-I-2026-12-15
+and ess-lineage verifiers). No competing result is copied; the witness table entries
+are this work's own campaign outputs.
 
-1. **Prune.** Leaf 0 of T′ (canonical traversal order) and its parent are
-   removed; the pruned tree is mapped to its canonical class-(n−1) shape key
-   by the same centroid-bijection canonicalization used by the enumeration
-   (validated: canonicalization reproduces the enumeration key for every
-   shape of classes 4..20 and 1,200 sampled shapes per class 21..25).
-2. **Inherit.** The predecessor shape T (class n−1) was certified EARLIER IN
-   THIS SAME RUN by routes P/D/H — its patching certificate (character blocks
-   over T's leaf labels, and the seed under which patching induction
-   succeeded) is captured at that moment. Route I uses only predecessors
-   certified by route P with a recorded successful seed.
-3. **Extend.** C′ = the predecessor's certificate with every block's labels
-   shifted by +1 (leaf 0 inserted) and leaf 0 added to exactly one block of
-   each character (chosen by the search below). The label shift is the exact
-   relabeling induced by the prune (leaf j < 0 stays; leaf j > 0 shifts down),
-   so T's verified attachment sequence acts on T′ with identical leaf masks.
-4. **Verify exactly, per shape, in-run:**
-   - partition invariants of C′ (every character's blocks are disjoint,
-     nonempty, and cover all n leaves; ≤ ceil((n−3)/5) blocks);
-   - **seed inheritance**: the predecessor's successful seed s*, shifted by
-     the same label map, is a seed of C′ under patching_fast's exact seed
-     construction (two lowest leaves of each of the two largest blocks, per
-     character, plus the size-sorted alternative pair);
-   - **the new attachment step**: leaf 0's acceptance is checked with
-     `attach_last`, an exact replication of patching_fast's per-leaf
-     acceptance logic (same walk, same split, same block-forcing conditions)
-     for the final step with L = all leaves except leaf 0.
-5. **Transfer theorem (why the other steps need no recomputation).** The
-   exhibited induction for T′ is: seed s*↦s* shifted, then the predecessor's
-   verified attachment sequence for all leaves of T, then leaf 0. During the
-   predecessor's steps leaf 0 ∉ L, and:
-   - every side mask intersected with L is identical in T and T′ (the leaf-0
-     bit vanishes under `& L`; the side leaf-sets themselves are identical);
-   - the vertex w inserted above the pruned leaf is a pass-through: at w the
-     leaf-0 branch never meets L, so every walk that in T went directly from
-     u to v goes in T′ u → w → v with the same masks and the same
-     attach/split decisions;
-   - every forcing test (`okA`/`okB`, `first_split`) reads only masks inside
-     L, hence returns the same verdicts.
-   Therefore the predecessor's sequence — verified step-by-step, from scratch,
-   in this run, when T was certified — is a valid attachment sequence for T′
-   up to L = all leaves but leaf 0; the mechanically verified leaf-0 step
-   completes it. Route I thus EXHIBITS a patching induction for C′ on T′; it
-   is a proof of existence of the certificate's verification, not a cached
-   verdict: the inherited certificate itself was mechanically verified in-run,
-   and the only new geometric step is checked by the exact acceptance logic.
-6. **Empirical support (independent acceptance).** On sampled n=25 shapes,
-   the standard patching_fast algorithm (bit-ascending wave scan) was run
-   independently on the exhibited C′ and reproduced completion for ~78% of
-   induced shapes; the remainder differ only in search order (the standard
-   scan can attach leaf 0 early at a partial L and take a different path —
-   the exhibited leaf-0-last induction remains valid per the transfer
-   theorem). 100% of induced shapes pass the in-run exact checks (partition +
-   seed + attach_last). Cross-validation data: artifacts of this mission.
-7. **Scope limits.** Route I applies to classes 20..25 with a route-P
-   predecessor certificate; all other shapes fall through to routes P/D/H and
-   the table, so coverage is complete either way. The n=19 class (the floor)
-   is verified by route P exactly as in the previous submissions.
+**Competition snapshot (2026-12-16, pre-submission).** results.json: no accepted
+entries for this problem. Open PRs claiming ranges: #486 [19,22] (independently
+checked by AlexandreTaboin), #633 [19,23], #50 [19,24] — none accepted, none
+independently verified beyond #486's enumeration check; mrcoven94's [902,902] /
+[10000,10000] / [5000003,5000003] claims contradict the published theorem n_6 ≤ 902
+and are unsound as range claims. This submission's certified range [19,24] exceeds the
+strongest independently verified range ([19,22]) and and this submission adds a fully independent construction with a measured
+288 s replay. It also matches the unverified claim of #633 ([19,23]) — permitted
+because #633 is neither accepted nor independently verified; this artifact is
+independent of it.
 
-## Error analysis / rigor
+**Expected CI verdict.** The problem JSON has no machine-readable "target", so the
+official re-run yields needs_review (exit 3) — a human maintainer decides. This is
+reported accurately and is NOT presented as official acceptance.
 
-The computation is exact (integer bitmask arithmetic; no floats anywhere in
-the verdict path; the printed interval endpoints are exact integers). The
-enclosure is the certified range [19, 25] of the problem's quantity: every
-shape in 19 ≤ n ≤ 25 carries an in-run-verified explicit character set of
-size ceil((n−3)/5) whose blocks force the tree by the route's criterion; the
-Semple–Steel lower bound (T1) makes the size optimal. Definability is
-certified by the sound routes T4/T5/T5′/T6 (Mission I CONSTRUCTION-THEOREMS;
-the contract's route A — uniqueness of the minimal restricted chordal
-completion — is not implemented within the mission budget; the independently
-checked precedent PR #486 uses exactly these routes). This is disclosed here
-and was disclosed in every prior submission of this series (#1087, #1107).
+**Limits.** run.py ≈ 161 KB (< 500 KB); measured full [19,24] replay = 434.3 s on one
+core; memory ≪ 2 GB; stdlib only. Embedded witness table: 9,121 compact entries
+(8,904 patching / 134 hybrid / 83 dekker routes), every witness re-verified from
+scratch at replay (partition invariants + recorded route + full cascade).
 
-## Competition status (at submission time)
+---
 
-results.json: 0 accepted entries for this problem. Open competing claims:
-#486 [19,22] (independently checked by AlexandreTaboin), #633 [19,23] and #50
-[19,24] (claimed, not independently verified), mrcoven94's unsound high-range
-claims. This submission's range [19,25] strictly exceeds all of them and is
-the strongest certified range so far; prior submissions #1087 ([19,23]) and
-#1107 ([19,24]) are preserved unchanged. Expected CI verdict: `needs_review`
-(the problem has no machine-readable target); never presented as acceptance.
+## CORRECTION (Mission V — Certificate Integrity Repair, 2026-12-16)
 
-## Reproduction
+This submission folder is PREPARED as the correction of PR #1120
+(claim ["25","25"]). It has NOT been published; any public update requires a
+fresh Owner authorization.
 
-`python3 run.py 25 19` (Python ≥3.12, stdlib only, one core, ~291.8 s,
-no network) prints progress to stderr and `{"interval": ["25", "25"]}` on the
-last line. The official checker re-runs it in a sandbox without network.
+**What changed and why.** An independent review
+(artifacts/semple-steel-independent-review-I-2026-12-16/, finding F1 CRITICAL)
+showed that PR #1120's inductive route ("patching-ind", 84.9% of its shapes)
+transferred predecessor certificates under an arithmetic +1 leaf-label shift
+that is NOT the label relabelling induced by pruning + canonicalization
+(measured alignment: 0/60 sampled shapes; transferred attachment sequences
+rejected by independent replay on 0/24 testable samples). The review's NO_GO
+verdict scoped the defect to #1120's verification of the inductive population;
+the underlying mathematical question is not refuted.
+
+**This corrected package therefore:**
+- retracts the inductive route entirely: run.py in this folder is
+  BYTE-IDENTICAL to the Mission III submission (sha256
+  56e52781a31cfa9bcf308b48fdca6eed84983ffa788c53320ae27799714dc7f7,
+  161,019 bytes), which was verified by the official checker
+  (tools/oma.sh check, exit 0 after 428 s, unshare sandbox) in PR #1107;
+- reduces the claim from ["25","25"] to **["24","24"]** (claim.json in this
+  folder): the largest range currently SAFELY certifiable within the official
+  resources. Every shape of [19,24] (461,364 shapes) is verified from scratch
+  by this run.py (routes P/D/H + embedded witnesses re-verified in full);
+  measured replay 434.3 s on one core (72% of the 600 s limit);
+- documents that n=25 is NOT certifiable within the official limits by any
+  currently available sound method: a from-scratch [19,25] replay measures
+  ~914 s (> 600 s limit; components: [19,24] = 434.3 s + n=25 phase-1 rate
+  0.85 ms/shape x 565,734), and the repaired inductive mechanism (delivered
+  in artifacts/semple-steel-certificate-integrity-repair-V-2026-12-16/) is
+  applicable only where leaf-0 attachment is block-forced — measured 0/500 on
+  the relabelled population — so it cannot close the range within the limits
+  either.
+
+**No other content differs.** The method, error analysis, route soundness
+disclosures (routes T4/T5/T5'/T6 instead of the contract's route A) and the
+competition context are exactly as in the Mission III README above; the
+correction only withdraws the inductive route and lowers the claimed range to
+what this binary soundly certifies. Expected CI verdict remains `needs_review`
+(no machine-readable target).
+
+Prepared: 2026-12-16 (Mission V). Publication: ONLY with fresh Owner
+authorization (no public write was performed by the repair mission).
